@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detail Sesi - Screenify</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+
+    <style>
+        .top-candidate-bg {
+            background: linear-gradient(135deg, #1e40af 0%, #312e81 100%);
+        }
+
+        .score-circle {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: conic-gradient(
+                var(--score-color) calc(var(--score) * 1%),
+                rgba(255,255,255,0.2) calc(var(--score) * 1%)
+            );
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .score-circle::before {
+            content: '';
+            position: absolute;
+            width: 72px;
+            height: 72px;
+            background: inherit;
+            border-radius: 50%;
+            background: #1e1b4b;
+        }
+
+        .score-circle span {
+            position: relative;
+            z-index: 1;
+            font-size: 1.5rem;
+            font-weight: 800;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+
+    <!-- Mobile Menu Overlay -->
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <a href="/dashboard" class="sidebar-logo">
+                <div class="sidebar-logo-icon">
+                    <i class="fa-solid fa-microchip"></i>
+                </div>
+                <span class="sidebar-logo-text">Screenify</span>
+            </a>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="sidebar-nav-section">
+                <div class="sidebar-nav-title">Menu Utama</div>
+                <a href="/dashboard" class="sidebar-nav-item">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/laporan" class="sidebar-nav-item">
+                    <i class="fa-solid fa-file-lines"></i>
+                    <span>Laporan</span>
+                </a>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="/logout" class="sidebar-nav-item text-red-400 hover:text-red-300 hover:bg-red-500/10">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                <span>Keluar</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content ml-[280px] min-h-screen flex flex-col" style="margin-left: var(--sidebar-width);">
+
+        <!-- Header -->
+        <header class="header bg-white border-b border-slate-200">
+            <div class="header-left">
+                <button class="mobile-menu-btn lg:hidden" onclick="toggleSidebar()">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+
+                <div class="flex items-center gap-3">
+                    <a href="/dashboard" class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 text-slate-500 hover:bg-blue-50 hover:text-blue-600 transition-all">
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </a>
+                    <div>
+                        <h1 class="font-bold text-slate-800">{{ posisi }}</h1>
+                        <div class="flex items-center gap-2 text-xs text-slate-500">
+                            <i class="fa-solid fa-tags"></i>
+                            <span>{{ keywords }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <!-- Stats Pills -->
+                <div class="hidden md:flex items-center gap-2 mr-4">
+                    <span class="badge badge-success">
+                        <i class="fa-solid fa-check"></i>
+                        {{ daftar_pelamar|selectattr('status', 'equalto', 'Lolos')|list|length }} Lolos
+                    </span>
+                    <span class="badge badge-error">
+                        <i class="fa-solid fa-xmark"></i>
+                        {{ (daftar_pelamar|selectattr('status', 'equalto', 'Ditolak')|list|length) + (daftar_pelamar|selectattr('status', 'equalto', 'Diskualifikasi Umur')|list|length) }} Tolak
+                    </span>
+                    <span class="badge badge-neutral">
+                        <i class="fa-solid fa-clock"></i>
+                        {{ daftar_pelamar|selectattr('status', 'equalto', 'Belum Dinilai')|list|length }} Pending
+                    </span>
+                </div>
+
+                <!-- Export Button -->
+                <button onclick="window.location.href='/export/' + window.location.pathname.split('/').pop()"
+                        class="btn btn-success px-4 py-2 text-sm">
+                    <i class="fa-solid fa-file-csv"></i>
+                    <span class="hidden sm:inline">Export Excel</span>
+                </button>
+
+                <!-- User Avatar -->
+                <div class="user-menu ml-2">
+                    <div class="user-avatar" onclick="toggleUserDropdown()">
+                        {{ nama_hrd[0]|upper if nama_hrd else 'U' }}
+                    </div>
+                    <div id="userDropdown" class="user-dropdown">
+                        <div class="user-dropdown-header">
+                            <div class="user-dropdown-name">{{ nama_hrd }}</div>
+                            <div class="user-dropdown-role">HRD Staff</div>
+                        </div>
+                        <a href="/logout" class="user-dropdown-item danger">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            Keluar
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content -->
+        <div class="flex-1 p-6 lg:p-8">
+
+            <!-- Top Candidate Banner -->
+            {% if top_kandidat %}
+            <div class="top-candidate-bg rounded-2xl p-6 mb-8 text-white relative overflow-hidden animate-fade-in-up">
+                <!-- Background decoration -->
+                <div class="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2"></div>
+                <div class="absolute bottom-0 left-1/4 w-32 h-32 bg-white/5 rounded-full translate-y-1/2"></div>
+
+                <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div class="flex items-center gap-5">
+                        <div class="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                            <i class="fa-solid fa-crown text-2xl text-yellow-300"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="px-3 py-1 rounded-full bg-yellow-400/20 text-yellow-300 text-xs font-bold">
+                                    <i class="fa-solid fa-star mr-1"></i> TOP CANDIDATE
+                                </span>
+                            </div>
+                            <h2 class="text-2xl font-bold mb-1">{{ top_kandidat.nama }}</h2>
+                            <p class="text-blue-200 flex items-center gap-2">
+                                <i class="fa-solid fa-envelope text-sm"></i>
+                                {{ top_kandidat.email }}
+                                {% if top_kandidat.telepon %}
+                                <span class="mx-2">|</span>
+                                <i class="fa-solid fa-phone text-sm"></i>
+                                {{ top_kandidat.telepon }}
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-6">
+                        <div class="text-center">
+                            <div class="score-circle" style="--score: {{ top_kandidat.skor }}; --score-color: #10b981;">
+                                <span class="text-white">{{ top_kandidat.skor }}%</span>
+                            </div>
+                            <p class="text-xs text-blue-200 mt-2 font-medium">Match Score</p>
+                        </div>
+
+                        <a href="/cv/{{ top_kandidat.id }}"
+                           class="btn bg-white text-blue-700 hover:bg-blue-50 font-bold px-6 py-3 shadow-lg hover:shadow-xl transition-all">
+                            <i class="fa-solid fa-eye"></i>
+                            Review CV
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Applicants Section -->
+            <div class="card animate-fade-in-up" style="animation-delay: 100ms;">
+                <div class="card-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <i class="fa-solid fa-users text-blue-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800">Daftar Pelamar</h3>
+                            <p class="text-sm text-slate-500">{{ daftar_pelamar|length }} kandidat</p>
+                        </div>
+                    </div>
+
+                    <!-- Search -->
+                    <div class="search-input-wrapper w-full sm:w-80">
+                        <i class="fa-solid fa-search search-input-icon"></i>
+                        <input type="text" id="searchInput"
+                               placeholder="Cari nama, email, atau status..."
+                               class="search-input">
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="table" id="applicantTable">
+                        <thead>
+                            <tr>
+                                <th class="px-6 py-4">
+                                    <span class="flex items-center gap-2">
+                                        <i class="fa-solid fa-user text-slate-400"></i>
+                                        Nama Pelamar
+                                    </span>
+                                </th>
+                                <th class="px-6 py-4 text-center">
+                                    <span class="flex items-center justify-center gap-2">
+                                        <i class="fa-solid fa-chart-line text-slate-400"></i>
+                                        Match Score
+                                    </span>
+                                </th>
+                                <th class="px-6 py-4 text-center">
+                                    <span class="flex items-center justify-center gap-2">
+                                        <i class="fa-solid fa-flag text-slate-400"></i>
+                                        Status HRD
+                                    </span>
+                                </th>
+                                <th class="px-6 py-4 text-right">
+                                    <span class="flex items-center justify-end gap-2">
+                                        <i class="fa-solid fa-gear text-slate-400"></i>
+                                        Aksi
+                                    </span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            {% for p in daftar_pelamar %}
+                            <tr class="applicant-row" data-name="{{ p.nama|lower }}" data-email="{{ p.email|lower }}" data-status="{{ p.status|lower }}">
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center font-bold">
+                                            {{ p.nama[0]|upper }}
+                                        </div>
+                                        <div>
+                                            <p class="font-bold text-slate-800">{{ p.nama }}</p>
+                                            <p class="text-xs text-slate-500 flex items-center gap-1">
+                                                <i class="fa-solid fa-envelope text-slate-400"></i>
+                                                {{ p.email }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-center">
+                                    <div class="inline-flex items-center justify-center">
+                                        {% if p.skor >= 70 %}
+                                        <span class="w-14 h-14 rounded-xl bg-emerald-50 border-2 border-emerald-200 flex items-center justify-center">
+                                            <span class="text-emerald-600 font-black text-lg">{{ p.skor }}%</span>
+                                        </span>
+                                        {% elif p.skor >= 40 %}
+                                        <span class="w-14 h-14 rounded-xl bg-amber-50 border-2 border-amber-200 flex items-center justify-center">
+                                            <span class="text-amber-600 font-black text-lg">{{ p.skor }}%</span>
+                                        </span>
+                                        {% else %}
+                                        <span class="w-14 h-14 rounded-xl bg-red-50 border-2 border-red-200 flex items-center justify-center">
+                                            <span class="text-red-500 font-black text-lg">{{ p.skor }}%</span>
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-center">
+                                    {% if p.status == 'Lolos' %}
+                                    <span class="badge badge-success">
+                                        <i class="fa-solid fa-check-circle"></i>
+                                        Lolos
+                                    </span>
+                                    {% elif p.status in ['Ditolak', 'Diskualifikasi Umur'] %}
+                                    <span class="badge badge-error">
+                                        <i class="fa-solid fa-times-circle"></i>
+                                        {{ p.status }}
+                                    </span>
+                                    {% else %}
+                                    <span class="badge badge-neutral">
+                                        <i class="fa-regular fa-clock"></i>
+                                        Belum Dinilai
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        {% if p.status == 'Diskualifikasi Umur' %}
+                                        <span class="text-sm text-slate-400">
+                                            <i class="fa-solid fa-ban mr-1"></i>
+                                            Tidak masuk screening
+                                        </span>
+                                        {% else %}
+                                        <a href="/cv/{{ p.id }}"
+                                           class="btn btn-primary px-4 py-2 text-sm">
+                                            <i class="fa-solid fa-eye"></i>
+                                            <span class="hidden sm:inline">Review</span>
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    <!-- Empty State -->
+                    <div id="emptyState" class="hidden py-16 text-center">
+                        <div class="empty-state-icon mx-auto">
+                            <i class="fa-solid fa-search"></i>
+                        </div>
+                        <h3 class="empty-state-title">Pencarian Tidak Ditemukan</h3>
+                        <p class="empty-state-text">
+                            Tidak ada pelamar yang cocok dengan kata kunci pencarian "{{ searchTerm }}".
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Table Footer -->
+                {% if daftar_pelamar|length > 0 %}
+                <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 rounded-b-xl">
+                    <div class="flex items-center justify-between text-sm text-slate-500">
+                        <span>Menampilkan <strong>{{ daftar_pelamar|length }}</strong> pelamar</span>
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-circle-info text-blue-500"></i>
+                            Klik nama pelamar untuk melihat detail dan review CV
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Sidebar toggle
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('show');
+        }
+
+        // User dropdown
+        function toggleUserDropdown() {
+            const dropdown = document.getElementById('userDropdown');
+            dropdown.classList.toggle('show');
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            const userMenu = document.querySelector('.user-menu');
+            const userDropdown = document.getElementById('userDropdown');
+            if (userMenu && !userMenu.contains(e.target)) {
+                userDropdown.classList.remove('show');
+            }
+        });
+
+        // Search functionality
+        const searchInput = document.getElementById('searchInput');
+        const tableBody = document.getElementById('tableBody');
+        const emptyState = document.getElementById('emptyState');
+        const applicantRows = document.querySelectorAll('.applicant-row');
+
+        searchInput.addEventListener('keyup', function() {
+            const keyword = searchInput.value.toLowerCase().trim();
+            let visibleCount = 0;
+
+            applicantRows.forEach(row => {
+                const name = row.dataset.name;
+                const email = row.dataset.email;
+                const status = row.dataset.status;
+
+                // Smart search: starts with for short queries, contains for longer
+                const matches = keyword.length <= 2
+                    ? name.startsWith(keyword) || email.startsWith(keyword)
+                    : name.includes(keyword) || email.includes(keyword) || status.includes(keyword);
+
+                if (matches) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+
+            // Show/hide empty state
+            if (visibleCount === 0) {
+                emptyState.classList.remove('hidden');
+                tableBody.style.display = 'none';
+            } else {
+                emptyState.classList.add('hidden');
+                tableBody.style.display = '';
+            }
+        });
+
+        // Coming soon notification
+        function showComingSoon() {
+            Swal.fire({
+                title: 'Segera Hadir!',
+                text: 'Fitur ini sedang dalam pengembangan.',
+                icon: 'info',
+                confirmButtonColor: '#1e40af'
+            });
+        }
+    </script>
+
+</body>
+</html>

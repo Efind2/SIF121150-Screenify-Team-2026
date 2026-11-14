@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Review CV - Screenify</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+
+    <style>
+        .skill-item {
+            transition: all 0.2s ease;
+        }
+
+        .skill-item:hover {
+            transform: translateX(4px);
+        }
+
+        .pdf-container {
+            background: #525659;
+        }
+
+        .pdf-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+
+    <!-- Header -->
+    <header class="header bg-white border-b border-slate-200 sticky top-0 z-40">
+        <div class="header-left">
+            <!-- Tombol Kembali ke Hasil Screening -->
+            <a href="/detail/{{ pelamar.id_lowongan }}" class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 text-slate-500 hover:bg-blue-50 hover:text-blue-600 transition-all" title="Kembali ke Hasil Screening">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+
+            <!-- Tombol Kembali ke Menu Laporan -->
+            <a href="/laporan" class="w-10 h-10 flex items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-all ml-2" title="Kembali ke Menu Laporan">
+                <i class="fa-solid fa-list"></i>
+            </a>
+
+            <div class="hidden sm:block ml-3">
+                <div class="flex items-center gap-2 text-sm">
+                    <span class="text-slate-400">Kandidat:</span>
+                    <span class="font-semibold text-slate-700">{{ pelamar.nama }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <!-- Status Badge -->
+            <div class="flex items-center gap-3">
+                <span class="text-sm text-slate-500 font-medium hidden md:inline">Status:</span>
+                {% if pelamar.status == 'Lolos' %}
+                <span class="badge badge-success text-sm px-4 py-2">
+                    <i class="fa-solid fa-check-circle"></i>
+                    {{ pelamar.status }}
+                </span>
+                {% elif pelamar.status == 'Ditolak' %}
+                <span class="badge badge-error text-sm px-4 py-2">
+                    <i class="fa-solid fa-times-circle"></i>
+                    {{ pelamar.status }}
+                </span>
+                {% else %}
+                <span class="badge badge-neutral text-sm px-4 py-2">
+                    <i class="fa-regular fa-clock"></i>
+                    {{ pelamar.status }}
+                </span>
+                {% endif %}
+            </div>
+
+            <!-- User Avatar -->
+            <div class="user-menu ml-2">
+                <div class="user-avatar" onclick="toggleUserDropdown()">
+<i class="fa-solid fa-user-tie text-sm"></i>
+                </div>
+                <div id="userDropdown" class="user-dropdown">
+                    <a href="/logout" class="user-dropdown-item danger">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        Keluar
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex flex-col lg:flex-row h-[calc(100vh-64px)]">
+
+        <!-- PDF Viewer Section - Full Height -->
+        <div class="flex-1 flex flex-col bg-slate-700">
+            <!-- PDF Toolbar -->
+            <div class="pdf-toolbar flex-shrink-0">
+                <div class="pdf-toolbar-group">
+                    <button class="pdf-toolbar-btn" onclick="zoomOut()" title="Perkecil">
+                        <i class="fa-solid fa-minus"></i>
+                    </button>
+                    <span class="text-white text-sm font-medium px-2" id="zoomLevel">100%</span>
+                    <button class="pdf-toolbar-btn" onclick="zoomIn()" title="Perbesar">
+                        <i class="fa-solid fa-plus"></i>
+                    </button>
+                </div>
+
+                <div class="pdf-toolbar-group">
+                    <span class="text-white text-sm opacity-80">
+                        <i class="fa-solid fa-file-pdf text-red-400 mr-1"></i>
+                        {{ pelamar.nama_file }}
+                    </span>
+                </div>
+
+                <div class="pdf-toolbar-group">
+                    <button class="pdf-toolbar-btn" onclick="toggleFullscreen()" title="Layar Penuh">
+                        <i class="fa-solid fa-expand"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PDF Container - Fill remaining space -->
+            <div class="flex-1 overflow-hidden">
+                <iframe src="/uploads/{{ pelamar.nama_file }}"
+                        class="w-full h-full border-0"
+                        id="pdfFrame"
+                        title="CV {{ pelamar.nama }}">
+                </iframe>
+            </div>
+        </div>
+
+        <!-- Analysis Panel - Fixed width with scroll -->
+        <div class="w-full lg:w-96 bg-slate-50 border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col min-h-0 overflow-hidden">
+
+            <!-- Candidate Info Header -->
+            <div class="px-5 py-4 border-b border-slate-200 bg-white">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center text-lg font-bold shadow">
+                        {{ pelamar.nama[0]|upper }}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h2 class="text-base font-bold text-slate-800 truncate">{{ pelamar.nama }}</h2>
+                        <p class="text-xs text-slate-500 flex items-center gap-2 mt-1">
+                            <i class="fa-solid fa-envelope text-slate-400"></i>
+                            <span class="truncate">{{ pelamar.email }}</span>
+                        </p>
+                        {% if pelamar.telepon %}
+                        <p class="text-xs text-slate-500 flex items-center gap-2 mt-1">
+                            <i class="fa-solid fa-phone text-slate-400"></i>
+                            {{ pelamar.telepon }}
+                        </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Score Section -->
+            <div class="p-4">
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-sm font-bold text-slate-700 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-pie text-blue-500"></i>
+                            Hasil Analisis
+                        </h3>
+                        <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400">50% KEAHLIAN + 50% AI</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-xs font-semibold text-slate-600">Match Score</span>
+                            <span class="text-sm font-black {% if pelamar.skor >= 70 %}text-emerald-600{% elif pelamar.skor >= 40 %}text-amber-600{% else %}text-red-500{% endif %}">
+                                {{ pelamar.skor }}%
+                            </span>
+                        </div>
+                        <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                            <div class="h-full rounded-full transition-all {% if pelamar.skor >= 70 %}bg-emerald-500{% elif pelamar.skor >= 40 %}bg-amber-500{% else %}bg-red-500{% endif %}"
+                                 style="width: {{ pelamar.skor }}%"></div>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-2">
+                            50% keahlian ({{ pelamar.skor_keahlian }}%) + 50% AI
+                            {% if pelamar.skor_ai is not none %}({{ pelamar.skor_ai }}%){% endif %}
+                        </p>
+                    </div>
+
+                    <div class="text-xs font-semibold mt-4 pt-3 border-t border-slate-100">
+                    {% if pelamar.skor >= 70 %}
+                    <span class="inline-flex items-center gap-1 text-emerald-600">
+                        <i class="fa-solid fa-check-circle"></i>
+                        Kandidat Potensial
+                    </span>
+                    {% elif pelamar.skor >= 40 %}
+                    <span class="inline-flex items-center gap-1 text-amber-600">
+                        <i class="fa-solid fa-exclamation-circle"></i>
+                        Perlu Evaluasi Lebih Lanjut
+                    </span>
+                    {% else %}
+<span class="inline-flex items-center gap-1 text-red-600">
+                        <i class="fa-solid fa-times-circle"></i>
+                        Kurang Cocok
+                    </span>
+                    {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Skills Match Section -->
+            <div class="flex-1 px-4 pb-4 overflow-y-auto min-h-0">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-700 flex items-center gap-2">
+                            <i class="fa-solid fa-list-check text-blue-500"></i>
+                            Persentase Keahlian
+                        </h3>
+                        <p class="text-[11px] text-slate-400 mt-1">Persentase berdasarkan kecocokan kata kunci di CV</p>
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{{ pelamar.rincian_keyword|length }} kriteria</span>
+                </div>
+
+                <div class="space-y-2.5">
+                    {% for item in pelamar.rincian_keyword %}
+                    <div class="skill-item rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                        <div class="flex items-center justify-between gap-3 mb-2">
+                            <span class="text-sm font-semibold text-slate-700 truncate">{{ item.kata }}</span>
+                            <span class="text-xs font-black {% if item.persentase == 100 %}text-emerald-600{% else %}text-slate-500{% endif %}">
+                                {{ item.persentase }}%
+                            </span>
+                        </div>
+                        <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
+                            <div class="h-full rounded-full {% if item.persentase == 100 %}bg-emerald-500{% else %}bg-slate-300{% endif %}"
+                                 style="width: {{ item.persentase }}%"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% if not pelamar.rincian_keyword %}
+                    <div class="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-center text-sm text-slate-400">
+                        Belum ada kata kunci keahlian untuk sesi ini.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="p-4 border-t border-slate-200 bg-white flex-shrink-0">
+                <p class="text-xs font-bold text-slate-500 text-center mb-3">
+                    {% if pelamar.status == 'Belum Dinilai' %}
+                   <i class="fa-solid fa-hand-pointer text-blue-500 mr-1"></i>
+                    Ambil Keputusan
+                    {% else %}
+<i class="fa-solid fa-pen text-blue-500 mr-1"></i>
+                    Ubah Keputusan
+                    {% endif %}
+</p>
+
+                <form action="/update_status/{{ pelamar.id }}" method="POST" class="flex gap-3">
+                    <button type="submit" name="keputusan" value="Ditolak"
+                            {% if pelamar.status == 'Ditolak' %}
+                            disabled
+                            class="flex-1 bg-red-50 text-red-300 font-bold py-3.5 rounded-xl border-2 border-red-100 cursor-not-allowed opacity-60 flex items-center justify-center gap-2"
+                            {% else %}
+                            class="flex-1 btn btn-danger py-3.5 rounded-xl flex items-center justify-center gap-2 group hover:shadow-lg transition-all"
+                            {% endif %}>
+                       <i class="fa-solid fa-xmark {% if pelamar.status != 'Ditolak' %}group-hover:scale-110 transition-transform{% endif %}"></i>
+                        <span>Tolak</span>
+                    </button>
+
+                    <button type="submit" name="keputusan" value="Lolos"
+                            {% if pelamar.status == 'Lolos' %}
+                            disabled
+                            class="flex-1 bg-emerald-50 text-emerald-300 font-bold py-3.5 rounded-xl border-2 border-emerald-100 cursor-not-allowed opacity-60 flex items-center justify-center gap-2"
+                            {% else %}
+                            class="flex-1 btn btn-success py-3.5 rounded-xl flex items-center justify-center gap-2 group hover:shadow-lg transition-all"
+                            {% endif %}>
+                        <i class="fa-solid fa-check {% if pelamar.status != 'Lolos' %}group-hover:scale-110 transition-transform{% endif %}"></i>
+                        <span>Terima</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // PDF Zoom Controls
+        let currentZoom = 100;
+        const minZoom = 50;
+        const maxZoom = 200;
+
+        function zoomIn() {
+            if (currentZoom < maxZoom) {
+                currentZoom += 25;
+                updateZoom();
+            }
+        }
+
+        function zoomOut() {
+            if (currentZoom > minZoom) {
+                currentZoom -= 25;
+                updateZoom();
+            }
+        }
+
+        function updateZoom() {
+            const zoomLevel = document.getElementById('zoomLevel');
+            const pdfFrame = document.getElementById('pdfFrame');
+
+            zoomLevel.textContent = currentZoom + '%';
+            pdfFrame.style.zoom = currentZoom / 100;
+        }
+
+        // Fullscreen Toggle
+        function toggleFullscreen() {
+            const container = document.querySelector('.pdf-container');
+
+            if (!document.fullscreenElement) {
+                container.requestFullscreen().then(() => {
+                    document.querySelector('.fa-expand').classList.replace('fa-expand', 'fa-compress');
+                }).catch(err => {
+                    console.log('Fullscreen error:', err);
+                });
+            } else {
+                document.exitFullscreen().then(() => {
+                    document.querySelector('.fa-compress').classList.replace('fa-compress', 'fa-expand');
+                });
+            }
+        }
+
+        // User Dropdown
+        function toggleUserDropdown() {
+            const dropdown = document.getElementById('userDropdown');
+            dropdown.classList.toggle('show');
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            const userMenu = document.querySelector('.user-menu');
+            const userDropdown = document.getElementById('userDropdown');
+            if (userMenu && !userMenu.contains(e.target)) {
+                userDropdown.classList.remove('show');
+            }
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.key === '+' || e.key === '=') {
+                zoomIn();
+            } else if (e.key === '-') {
+                zoomOut();
+            } else if (e.key === 'f' || e.key === 'F') {
+                toggleFullscreen();
+            }
+        });
+
+        // Store referrer when coming from laporan page
+        document.addEventListener('DOMContentLoaded', function() {
+            const referrer = document.referrer;
+            // Store referrer in sessionStorage if coming from laporan
+            if (referrer.includes('/laporan')) {
+                sessionStorage.setItem('cv_detail_back_url', '/laporan');
+            }
+        });
+
+        // Go back function
+        function goBack() {
+            const storedUrl = sessionStorage.getItem('cv_detail_back_url');
+            if (storedUrl) {
+                sessionStorage.removeItem('cv_detail_back_url');
+                window.location.href = storedUrl;
+            } else {
+                // Default fallback to laporan
+                window.location.href = '/laporan';
+            }
+        }
+    </script>
+
+</body>
+</html>

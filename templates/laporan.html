@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Kandidat Lolos - Screenify</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+
+    <!-- Mobile Menu Overlay -->
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <a href="/dashboard" class="sidebar-logo">
+                <div class="sidebar-logo-icon">
+                    <i class="fa-solid fa-microchip"></i>
+                </div>
+                <span class="sidebar-logo-text">Screenify</span>
+            </a>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="sidebar-nav-section">
+                <div class="sidebar-nav-title">Menu Utama</div>
+                <a href="/dashboard" class="sidebar-nav-item">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/laporan" class="sidebar-nav-item active">
+                    <i class="fa-solid fa-file-lines"></i>
+                    <span>Laporan</span>
+                </a>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="/logout" class="sidebar-nav-item text-red-400 hover:text-red-300 hover:bg-red-500/10">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                <span>Keluar</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content ml-[280px] min-h-screen flex flex-col" style="margin-left: var(--sidebar-width);">
+
+        <!-- Header -->
+        <header class="header bg-white border-b border-slate-200">
+            <div class="header-left">
+                <button class="mobile-menu-btn lg:hidden" onclick="toggleSidebar()">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
+                        <i class="fa-solid fa-file-lines text-emerald-600 text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-slate-800">Laporan Kandidat Lolos</h1>
+                        <p class="text-xs text-slate-500">Daftar pelamar yang lolos screening</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <a href="/export-lolos" class="btn btn-success px-4 py-2 text-sm">
+                    <i class="fa-solid fa-download"></i>
+                    <span class="hidden sm:inline">Export Excel</span>
+                </a>
+
+                <div class="user-menu ml-2">
+                    <div class="user-avatar" onclick="toggleUserDropdown()">
+                        {{ nama_hrd[0]|upper if nama_hrd else 'U' }}
+                    </div>
+                    <div id="userDropdown" class="user-dropdown">
+                        <div class="user-dropdown-header">
+                            <div class="user-dropdown-name">{{ nama_hrd }}</div>
+                            <div class="user-dropdown-role">HRD Staff</div>
+                        </div>
+                        <a href="/logout" class="user-dropdown-item danger">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            Keluar
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content -->
+        <div class="flex-1 p-6 lg:p-8">
+
+            <!-- Stats Summary -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+                <div class="stat-card">
+                    <div class="stat-icon success">
+                        <i class="fa-solid fa-users-check"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-label">Total Kandidat Lolos</div>
+                        <div class="stat-value">{{ daftar_lolos|length }}</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon primary">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-label">Jumlah Sesi</div>
+                        <div class="stat-value">{{ daftar_sesi|length }}</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon warning">
+                        <i class="fa-solid fa-chart-line"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-label">Rata-rata Score</div>
+                        <div class="stat-value">
+                            {% if daftar_lolos %}
+                                {{ "%.1f"|format(daftar_lolos|sum(attribute='skor') / daftar_lolos|length) }}%
+                            {% else %}
+                                0%
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter & Table Card -->
+            <div class="card animate-fade-in-up">
+                <div class="card-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center">
+                            <i class="fa-solid fa-table-list text-emerald-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800">Daftar Kandidat</h3>
+                            <p class="text-sm text-slate-500">Hasil screening yang lolos</p>
+                        </div>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="relative">
+                            <select id="filterSesi" class="input pr-10 pl-4 py-2 text-sm cursor-pointer" onchange="filterTable()">
+                                <option value="">Semua Sesi</option>
+                                {% for sesi in daftar_sesi %}
+                                <option value="{{ sesi.id }}">{{ sesi.posisi }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="relative">
+                            <select id="filterPendidikan" class="input pr-10 pl-4 py-2 text-sm cursor-pointer" onchange="filterTable()">
+                                <option value="">Semua Pendidikan</option>
+                                <option value="S1">S1 (Sarjana)</option>
+                                <option value="D3">D3 (Diploma)</option>
+                                <option value="SMA">SMA/SMK</option>
+                            </select>
+                        </div>
+
+                        <div class="search-input-wrapper">
+                            <i class="fa-solid fa-search search-input-icon"></i>
+                            <input type="text" id="searchInput"
+                                   placeholder="Cari nama..."
+                                   class="search-input w-48"
+                                   onkeyup="filterTable()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="table" id="lolosTable">
+                        <thead>
+                            <tr>
+                                <th class="px-4 py-3">No</th>
+                                <th class="px-4 py-3">Nama</th>
+                                <th class="px-4 py-3">Pendidikan</th>
+                                <th class="px-4 py-3">Jurusan</th>
+                                <th class="px-4 py-3">Sesi</th>
+                                <th class="px-4 py-3 text-center">Score</th>
+                                <th class="px-4 py-3 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            {% for p in daftar_lolos %}
+                            <tr class="lolos-row"
+                                data-sesi="{{ p.id_lowongan }}"
+                                data-pendidikan="{{ p.pendidikan|lower if p.pendidikan else '' }}"
+                                data-nama="{{ p.nama|lower if p.nama else '' }}">
+                                <td class="px-4 py-3">{{ loop.index }}</td>
+                                <td class="px-4 py-3">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-emerald-600 text-white flex items-center justify-center font-bold text-sm">
+                                            {{ p.nama[0]|upper if p.nama else '?' }}
+                                        </div>
+                                        <div>
+                                            <p class="font-semibold text-slate-800">{{ p.nama or '-' }}</p>
+                                            <p class="text-xs text-slate-500">{{ p.email or '-' }}</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <span class="badge badge-primary">{{ p.pendidikan or '-' }}</span>
+                                </td>
+                                <td class="px-4 py-3 text-slate-600">{{ p.jurusan or '-' }}</td>
+                                <td class="px-4 py-3">
+                                    <span class="text-sm text-slate-600">{{ p.nama_sesi or '-' }}</span>
+                                </td>
+                                <td class="px-4 py-3 text-center">
+                                    <span class="inline-flex items-center justify-center w-12 h-8 rounded-lg bg-emerald-100 text-emerald-700 font-bold text-sm">
+                                        {{ p.skor }}%
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3 text-center">
+                                    <a href="/cv/{{ p.id }}"
+                                       class="btn btn-primary px-3 py-1.5 text-xs">
+                                        <i class="fa-solid fa-eye"></i>
+                                        Detail
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    <!-- Empty State -->
+                    <div id="emptyState" class="hidden py-16 text-center">
+                        <div class="empty-state-icon">
+                            <i class="fa-solid fa-user-slash"></i>
+                        </div>
+                        <h3 class="empty-state-title">Tidak Ada Kandidat Lolos</h3>
+                        <p class="empty-state-text">
+                            Belum ada pelamar yang lolos screening pada sesi manapun.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Table Footer -->
+                <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 rounded-b-xl">
+                    <div class="flex items-center justify-between text-sm text-slate-500">
+                        <span>Menampilkan <strong id="visibleCount">{{ daftar_lolos|length }}</strong> kandidat</span>
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-circle-info text-emerald-500"></i>
+                            Klik "Export Excel" untuk mengunduh laporan lengkap
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Sidebar toggle
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('show');
+        }
+
+        // User dropdown
+        function toggleUserDropdown() {
+            const dropdown = document.getElementById('userDropdown');
+            dropdown.classList.toggle('show');
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            const userMenu = document.querySelector('.user-menu');
+            const userDropdown = document.getElementById('userDropdown');
+            if (userMenu && !userMenu.contains(e.target)) {
+                userDropdown.classList.remove('show');
+            }
+        });
+
+        // Filter table
+        function filterTable() {
+            const filterSesi = document.getElementById('filterSesi').value;
+            const filterPendidikan = document.getElementById('filterPendidikan').value;
+            const searchQuery = document.getElementById('searchInput').value.toLowerCase();
+
+            const rows = document.querySelectorAll('.lolos-row');
+            let visibleCount = 0;
+
+            rows.forEach(row => {
+                const sesi = row.dataset.sesi;
+                const pendidikan = row.dataset.pendidikan;
+                const nama = row.dataset.nama;
+
+                const matchSesi = !filterSesi || sesi === filterSesi;
+                const matchPendidikan = !filterPendidikan || pendidikan.includes(filterPendidikan.toLowerCase());
+                const matchSearch = !searchQuery || nama.includes(searchQuery);
+
+                if (matchSesi && matchPendidikan && matchSearch) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+
+            // Update visible count
+            document.getElementById('visibleCount').textContent = visibleCount;
+
+            // Show/hide empty state
+            const emptyState = document.getElementById('emptyState');
+            const tableBody = document.getElementById('tableBody');
+
+            if (visibleCount === 0) {
+                emptyState.classList.remove('hidden');
+                tableBody.style.display = 'none';
+            } else {
+                emptyState.classList.add('hidden');
+                tableBody.style.display = '';
+            }
+        }
+
+        // Export with filter
+        document.querySelector('a[href="/export-lolos"]').addEventListener('click', function(e) {
+            const filterSesi = document.getElementById('filterSesi').value;
+            if (filterSesi) {
+                this.href = `/export-lolos?sesi=${filterSesi}`;
+            }
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login HRD - Screenify</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+
+    <style>
+        .login-gradient {
+            background: linear-gradient(135deg, #1e40af 0%, #0f172a 100%);
+        }
+
+        .login-card {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+        }
+
+        .input-modern:focus {
+            box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.15);
+        }
+
+        .btn-login {
+            background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+            transition: all 0.2s ease;
+        }
+
+        .btn-login:hover {
+            background: linear-gradient(135deg, #1e3a8a 0%, #172554 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(30, 64, 175, 0.3);
+        }
+
+        .brand-animation {
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .form-animation {
+            animation: fadeInUp 0.6s ease-out 0.2s both;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .float-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen login-gradient flex font-sans">
+
+    <!-- Left Panel - Branding -->
+    <div class="hidden lg:flex lg:w-1/2 flex-col justify-between p-12 relative overflow-hidden">
+        <!-- Background Pattern -->
+        <div class="absolute inset-0 opacity-10">
+            <div class="absolute top-20 left-20 w-72 h-72 bg-blue-400 rounded-full blur-3xl"></div>
+            <div class="absolute bottom-20 right-20 w-96 h-96 bg-indigo-500 rounded-full blur-3xl"></div>
+        </div>
+
+        <!-- Logo & Tagline -->
+        <div class="relative z-10 brand-animation">
+            <div class="flex items-center gap-4 mb-8">
+                <div class="w-14 h-14 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                    <i class="fa-solid fa-microchip text-white text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-white text-2xl font-bold tracking-tight">SCREENIFY</h1>
+                    <p class="text-blue-200 text-sm">AI-Powered Recruitment</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="relative z-10 flex-1 flex flex-col justify-center">
+            <div class="max-w-md">
+                <div class="float-animation mb-8">
+                    <div class="w-20 h-20 bg-white/10 backdrop-blur-sm rounded-2xl flex items-center justify-center mb-6">
+                        <i class="fa-solid fa-user-tie text-white text-4xl"></i>
+                    </div>
+                </div>
+
+                <h2 class="text-white text-4xl font-bold mb-4 leading-tight">
+                    Portal HRD<br>
+                    <span class="text-blue-300">Profesional</span>
+                </h2>
+
+                <p class="text-blue-100 text-lg leading-relaxed mb-8">
+                    Sistem screening CV berbasis AI yang membantu Anda menemukan kandidat terbaik dengan analisis otomatis dan akurat.
+                </p>
+
+                <!-- Features -->
+                <div class="space-y-4">
+                    <div class="flex items-center gap-3 text-blue-100">
+                        <div class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center">
+                            <i class="fa-solid fa-check text-sm"></i>
+                        </div>
+                        <span>Screening otomatis dengan AI</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-blue-100">
+                        <div class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center">
+                            <i class="fa-solid fa-check text-sm"></i>
+                        </div>
+                        <span>Analisis skill dan pengalaman</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-blue-100">
+                        <div class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center">
+                            <i class="fa-solid fa-check text-sm"></i>
+                        </div>
+                        <span>Manajemen pelamar terpusat</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="relative z-10 text-blue-200 text-sm">
+            <p>&copy; 2024 Screenify. All rights reserved.</p>
+        </div>
+    </div>
+
+    <!-- Right Panel - Login Form -->
+    <div class="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12">
+        <div class="login-card rounded-2xl shadow-2xl w-full max-w-md p-8 sm:p-10 form-animation">
+
+            <!-- Mobile Logo -->
+            <div class="lg:hidden flex items-center justify-center gap-3 mb-8">
+                <div class="w-12 h-12 bg-gradient-to-br from-blue-600 to-blue-800 rounded-xl flex items-center justify-center">
+                    <i class="fa-solid fa-microchip text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-slate-800 text-xl font-bold">SCREENIFY</h1>
+                    <p class="text-slate-500 text-xs">HRD Portal</p>
+                </div>
+            </div>
+
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <i class="fa-solid fa-lock text-blue-600 text-2xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">Selamat Datang</h2>
+                <p class="text-slate-500 text-sm">Masuk ke dashboard HRD Anda</p>
+            </div>
+
+            <!-- Form -->
+            <form action="/login" method="POST" class="space-y-5">
+
+                <!-- Username Field -->
+                <div>
+                    <label for="username" class="block text-sm font-semibold text-slate-700 mb-2">
+                        <i class="fa-solid fa-id-card text-slate-400 mr-2"></i>NIP / Username
+                    </label>
+                    <div class="relative">
+                        <input type="text" id="username" name="username"
+                               placeholder="Masukkan NIP atau Username" required
+                               class="input-modern w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-all">
+                    </div>
+                </div>
+
+                <!-- Password Field -->
+                <div>
+                    <label for="password" class="block text-sm font-semibold text-slate-700 mb-2">
+                        <i class="fa-solid fa-key text-slate-400 mr-2"></i>Password
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="password" name="password" required
+                               placeholder="Masukkan password Anda"
+                               class="input-modern w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-all">
+                        <button type="button" id="togglePassword"
+                                class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Remember Me -->
+                <div class="flex items-center justify-between">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" class="w-4 h-4 text-blue-600 bg-slate-50 border-slate-200 rounded focus:ring-blue-500">
+                        <span class="text-sm text-slate-600">Ingat saya</span>
+                    </label>
+                    <a href="#" class="text-sm text-blue-600 hover:text-blue-700 font-medium">Lupa password?</a>
+                </div>
+
+                <!-- Error Message -->
+                {% if error %}
+                <div class="bg-red-50 border border-red-100 rounded-xl p-4 flex items-center gap-3 animate-fade-in">
+                    <div class="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <i class="fa-solid fa-exclamation-circle text-red-500"></i>
+                    </div>
+                    <p class="text-red-600 text-sm font-medium">{{ error }}</p>
+                </div>
+                {% endif %}
+
+                <!-- Submit Button -->
+                <button type="submit"
+                        class="btn-login w-full text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>Masuk ke Dashboard</span>
+                </button>
+            </form>
+
+            <!-- Footer -->
+            <div class="mt-8 pt-6 border-t border-slate-100 text-center">
+                <p class="text-slate-400 text-xs">
+                    Butuh bantuan? Hubungi <a href="mailto:support@screenify.id" class="text-blue-600 hover:underline">support@screenify.id</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Toggle Password Visibility
+        const togglePassword = document.getElementById('togglePassword');
+        const passwordInput = document.getElementById('password');
+
+        togglePassword.addEventListener('click', function() {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+
+            const icon = this.querySelector('i');
+            icon.classList.toggle('fa-eye');
+            icon.classList.toggle('fa-eye-slash');
+        });
+
+        // Add subtle animation to form on focus
+        document.querySelectorAll('.input-modern').forEach(input => {
+            input.addEventListener('focus', function() {
+                this.closest('.login-card').style.transform = 'scale(1.01)';
+                this.closest('.login-card').style.transition = 'transform 0.2s ease';
+            });
+            input.addEventListener('blur', function() {
+                this.closest('.login-card').style.transform = 'scale(1)';
+            });
+        });
+    </script>
+
+</body>
+</html>

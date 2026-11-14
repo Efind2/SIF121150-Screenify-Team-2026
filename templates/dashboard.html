@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard HRD - Screenify</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--color-bg);
+        }
+
+        .dropzone-active {
+            border-color: var(--color-primary-light) !important;
+            background: var(--color-primary-50) !important;
+        }
+
+        .file-item {
+            animation: fadeInUp 0.3s ease-out;
+        }
+
+        @keyframes progressPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .progress-pulse {
+            animation: progressPulse 1.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+
+    <!-- Mobile Menu Overlay -->
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <a href="/dashboard" class="sidebar-logo">
+                <div class="sidebar-logo-icon">
+                    <i class="fa-solid fa-microchip"></i>
+                </div>
+                <span class="sidebar-logo-text">Screenify</span>
+            </a>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="sidebar-nav-section">
+                <div class="sidebar-nav-title">Menu Utama</div>
+                <a href="/dashboard" class="sidebar-nav-item active">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/laporan" class="sidebar-nav-item">
+                    <i class="fa-solid fa-file-lines"></i>
+                    <span>Laporan</span>
+                </a>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="/logout" class="sidebar-nav-item text-red-400 hover:text-red-300 hover:bg-red-500/10">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                <span>Keluar</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content ml-[280px] min-h-screen flex flex-col" style="margin-left: var(--sidebar-width);">
+
+        <!-- Header -->
+        <header class="header bg-white border-b border-slate-200">
+            <div class="header-left">
+                <button class="mobile-menu-btn lg:hidden" onclick="toggleSidebar()">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+
+                <div class="breadcrumb hidden sm:flex">
+                    <div class="breadcrumb-item">
+                        <i class="fa-solid fa-home text-slate-400"></i>
+                        <a href="/dashboard" class="hover:text-blue-600 transition-colors">Dashboard</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <!-- Notifications -->
+                <button class="btn-icon btn-ghost relative" onclick="showComingSoon()">
+                    <i class="fa-solid fa-bell text-slate-500"></i>
+                    <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                </button>
+
+                <!-- User Menu -->
+                <div class="user-menu">
+                    <div class="user-avatar" onclick="toggleUserDropdown()">
+                        {{ nama_hrd[0]|upper }}
+                    </div>
+                    <div id="userDropdown" class="user-dropdown">
+                        <div class="user-dropdown-header">
+                            <div class="user-dropdown-name">{{ nama_hrd }}</div>
+                            <div class="user-dropdown-role">
+                                <i class="fa-solid fa-user-tie text-blue-500 mr-1"></i>
+                                HRD Staff
+                            </div>
+                        </div>
+                        <a href="/logout" class="user-dropdown-item danger">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            Keluar
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content -->
+        <div class="flex-1 p-6 lg:p-8">
+
+            <!-- Page Title -->
+            <div class="mb-8">
+                <h1 class="text-2xl font-bold text-slate-800">Dashboard Rekrutmen</h1>
+                <p class="text-slate-500 mt-1">Selamat datang kembali! Kelola sesi screening CV Anda di sini.</p>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="stat-card animate-fade-in-up stagger-1">
+                    <div class="stat-icon primary">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-label">Total Sesi</div>
+                        <div class="stat-value">{{ daftar_sesi|length }}</div>
+                        <div class="stat-change positive">
+                            <i class="fa-solid fa-arrow-up text-xs"></i> Aktif
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stat-card animate-fade-in-up stagger-2">
+                    <div class="stat-icon success">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-label">Total Pelamar</div>
+                        <div class="stat-value">{{ daftar_sesi|sum(attribute='jumlah_cv') }}</div>
+                        <div class="stat-change positive">
+                            <i class="fa-solid fa-check text-xs"></i> Terscreening
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stat-card animate-fade-in-up stagger-3">
+                    <div class="stat-icon warning">
+                        <i class="fa-solid fa-user-check"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-label">Lolos Seleksi</div>
+                        <div class="stat-value">{{ daftar_sesi|sum(attribute='lolos') }}</div>
+                        <div class="stat-change positive">
+                            <i class="fa-solid fa-arrow-up text-xs"></i> Perlu ditindaklanjuti
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stat-card animate-fade-in-up stagger-4">
+                    <div class="stat-icon error">
+                        <i class="fa-solid fa-user-clock"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-label">Belum Dinilai</div>
+                        <div class="stat-value">{{ daftar_sesi|sum(attribute='belum_dinilai') }}</div>
+                        <div class="stat-change negative">
+                            <i class="fa-solid fa-clock text-xs"></i> Menunggu review
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload Section -->
+            <div class="card mb-8 animate-fade-in-up">
+                <div class="card-header">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <i class="fa-solid fa-upload text-blue-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800">Buat Sesi Screening Baru</h3>
+                            <p class="text-sm text-slate-500">Unggah CV pelamar dan mulai proses screening dengan AI</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <form action="/api/upload-cv" method="POST" enctype="multipart/form-data" id="uploadForm" class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Session Name -->
+                            <div>
+                                <label class="input-label">
+                                    <i class="fa-solid fa-briefcase text-slate-400 mr-1"></i>
+                                    Nama Posisi / Lowongan
+                                </label>
+                                <input type="text" name="nama_sesi" placeholder="Contoh: Staff IT Batch 1" required
+                                       class="input">
+                            </div>
+
+                            <!-- Keywords -->
+                            <div>
+                                <label class="input-label">
+                                    <i class="fa-solid fa-key text-slate-400 mr-1"></i>
+                                    Kata Kunci Keahlian
+                                </label>
+                                <input type="text" name="keywords_hrd" placeholder="Python, SQL, Java, Leadership" required
+                                       class="input">
+                                <p class="text-xs text-slate-400 mt-1">Pisahkan dengan koma (,)</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="input-label" for="usia_min">
+                                    <i class="fa-solid fa-user-clock text-slate-400 mr-1"></i>
+                                    Umur Minimum (Tahun)
+                                </label>
+                                <input type="number" id="usia_min" name="usia_min" min="0" max="120"
+                                       placeholder="Contoh: 21" class="input">
+                            </div>
+                            <div>
+                                <label class="input-label" for="usia_max">
+                                    <i class="fa-solid fa-user-clock text-slate-400 mr-1"></i>
+                                    Umur Maksimum (Tahun)
+                                </label>
+                                <input type="number" id="usia_max" name="usia_max" min="0" max="120"
+                                       placeholder="Contoh: 35" class="input">
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-400 -mt-4">
+                            Isi kedua batas umur. Kandidat dengan umur terdeteksi di luar rentang akan otomatis ditolak sebelum analisis AI.
+                        </p>
+
+                        <!-- Dropzone -->
+                        <div>
+                            <label class="input-label">
+                                <i class="fa-solid fa-file-pdf text-slate-400 mr-1"></i>
+                                Unggah Dokumen CV (Format PDF)
+                            </label>
+                            <div id="dropzone" class="dropzone" onclick="document.getElementById('fileInput').click()">
+                                <div class="dropzone-icon">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                </div>
+                                <p class="dropzone-text">Drag & drop file CV di sini atau klik untuk memilih</p>
+                                <p class="dropzone-hint">Maksimal 50 file PDF</p>
+                                <input type="file" id="fileInput" name="file_cv" accept=".pdf" multiple
+                                       class="hidden" onchange="handleFileSelect(this.files)">
+                            </div>
+
+                            <!-- Selected Files Preview -->
+                            <div id="filePreview" class="mt-4 hidden">
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-sm font-semibold text-slate-700">
+                                        <i class="fa-solid fa-file text-blue-500 mr-1"></i>
+                                        <span id="fileCount">0</span> file dipilih
+                                    </span>
+                                    <button type="button" onclick="clearFiles()"
+                                            class="text-sm text-red-500 hover:text-red-600 font-medium">
+                                        Hapus Semua
+                                    </button>
+                                </div>
+                                <div id="fileList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 max-h-40 overflow-y-auto">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+                            <div class="text-sm text-slate-500">
+                                <i class="fa-solid fa-robot text-blue-500 mr-1"></i>
+                                Screening akan dilakukan secara otomatis oleh AI
+                            </div>
+                            <button type="submit" id="submitBtn"
+                                    class="btn btn-primary px-6 py-3">
+                                <i class="fa-solid fa-play"></i>
+                                <span>Mulai Screening</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Sessions Section -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-bold text-slate-800">Riwayat Sesi Screening</h2>
+                    <span class="badge badge-primary">
+                        <i class="fa-solid fa-folder text-xs"></i>
+                        {{ daftar_sesi|length }} Sesi
+                    </span>
+                </div>
+            </div>
+
+            <!-- Sessions Grid -->
+            {% if daftar_sesi %}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {% for sesi in daftar_sesi %}
+                <div class="session-card animate-fade-in-up" style="animation-delay: {{ loop.index0 * 50 }}ms;">
+                    <div class="session-header">
+                        <div>
+                            <h3 class="session-title">{{ sesi.posisi }}</h3>
+                            <p class="session-subtitle">
+                                <i class="fa-solid fa-file-pdf text-red-400 mr-1"></i>
+                                {{ sesi.jumlah_cv }} CV
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                                #{{ sesi.id }}
+                            </span>
+                            <button onclick="confirmDelete({{ sesi.id }}, '{{ sesi.posisi }}')"
+                                    class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all">
+                                <i class="fa-solid fa-trash-can text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    {% if sesi.jumlah_cv > 0 %}
+                    <div class="mb-4">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-slate-500 font-medium">Progress Evaluasi</span>
+                            <span class="text-slate-600 font-semibold">
+                                {{ sesi.lolos + sesi.tolak }}/{{ sesi.jumlah_cv }}
+                            </span>
+                        </div>
+                        <div class="progress-bar">
+                            {% set evaluated = sesi.lolos + sesi.tolak %}
+                            {% set progress = (evaluated / sesi.jumlah_cv * 100)|round|int %}
+                            <div class="progress-bar-fill primary" style="width: {{ progress }}%"></div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Stats Pills -->
+                    <div class="session-stats">
+                        <span class="session-stat success">
+                            <i class="fa-solid fa-check"></i>
+                            {{ sesi.lolos }} Lolos
+                        </span>
+                        <span class="session-stat error">
+                            <i class="fa-solid fa-xmark"></i>
+                            {{ sesi.tolak }} Tolak
+                        </span>
+                        <span class="session-stat neutral">
+                            <i class="fa-regular fa-clock"></i>
+                            {{ sesi.belum_dinilai }} Baru
+                        </span>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="session-actions">
+                        <a href="/detail/{{ sesi.id }}"
+                           class="flex items-center gap-2 text-blue-600 hover:text-blue-700 font-semibold text-sm transition-colors">
+                            <i class="fa-solid fa-eye"></i>
+                            Lihat Detail
+                        </a>
+                        <i class="fa-solid fa-chevron-right text-slate-300"></i>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <!-- Empty State -->
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <i class="fa-solid fa-folder-plus"></i>
+                </div>
+                <h3 class="empty-state-title">Belum Ada Sesi Screening</h3>
+                <p class="empty-state-text">
+                    Mulai membuat sesi screening baru dengan mengunggah CV pelamar menggunakan formulir di atas.
+                </p>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+
+    <script>
+        // File handling
+        let selectedFiles = [];
+
+        function handleFileSelect(files) {
+            selectedFiles = Array.from(files);
+            updateFilePreview();
+        }
+
+        function updateFilePreview() {
+            const preview = document.getElementById('filePreview');
+            const fileList = document.getElementById('fileList');
+            const fileCount = document.getElementById('fileCount');
+
+            if (selectedFiles.length > 0) {
+                preview.classList.remove('hidden');
+                fileCount.textContent = selectedFiles.length;
+                fileList.innerHTML = selectedFiles.map((file, index) => `
+                    <div class="file-item bg-slate-50 rounded-lg p-3 border border-slate-200 flex items-center gap-2">
+                        <i class="fa-solid fa-file-pdf text-red-500 text-lg"></i>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-medium text-slate-700 truncate">${file.name}</p>
+                        </div>
+                        <button type="button" onclick="removeFile(${index})" class="text-slate-400 hover:text-red-500">
+                            <i class="fa-solid fa-times text-xs"></i>
+                        </button>
+                    </div>
+                `).join('');
+            } else {
+                preview.classList.add('hidden');
+            }
+        }
+
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            updateFilePreview();
+            // Update input
+            const input = document.getElementById('fileInput');
+            const dt = new DataTransfer();
+            selectedFiles.forEach(file => dt.items.add(file));
+            input.files = dt.files;
+        }
+
+        function clearFiles() {
+            selectedFiles = [];
+            updateFilePreview();
+            document.getElementById('fileInput').value = '';
+        }
+
+        // Drag and drop
+        const dropzone = document.getElementById('dropzone');
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                dropzone.classList.add('dropzone-active');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('dropzone-active');
+            });
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                const pdfFiles = Array.from(files).filter(f => f.type === 'application/pdf' || f.name.endsWith('.pdf'));
+                handleFileSelect(pdfFiles);
+            }
+        });
+
+        // Sidebar toggle
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('show');
+        }
+
+        // User dropdown
+        function toggleUserDropdown() {
+            const dropdown = document.getElementById('userDropdown');
+            dropdown.classList.toggle('show');
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            const userMenu = document.querySelector('.user-menu');
+            const userDropdown = document.getElementById('userDropdown');
+            if (!userMenu.contains(e.target)) {
+                userDropdown.classList.remove('show');
+            }
+        });
+
+        // Confirm delete
+        function confirmDelete(id, posisi) {
+            Swal.fire({
+                title: 'Hapus Sesi Screening?',
+                html: `<p class="text-slate-600">Anda yakin ingin menghapus sesi <strong>"${posisi}"</strong>?</p>
+                       <p class="text-red-500 text-sm mt-2"><i class="fa-solid fa-warning mr-1"></i> Semua data pelamar dalam sesi ini akan ikut dihapus.</p>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: '<i class="fa-solid fa-trash mr-2"></i>Hapus',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = `/hapus_sesi/${id}`;
+                }
+            });
+        }
+
+        // Form submission
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const files = document.getElementById('fileInput').files;
+            if (files.length > 50) {
+                Swal.fire({
+                    title: 'Batas Terlampaui!',
+                    text: 'Maksimal 50 file PDF dapat diunggah dalam satu batch.',
+                    icon: 'warning',
+                    confirmButtonColor: '#1e40af'
+                });
+                return;
+            }
+
+            if (files.length === 0) {
+                Swal.fire({
+                    title: 'Tidak Ada File!',
+                    text: 'Silakan pilih file CV terlebih dahulu.',
+                    icon: 'warning',
+                    confirmButtonColor: '#1e40af'
+                });
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            const originalContent = submitBtn.innerHTML;
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
+            submitBtn.classList.add('progress-pulse');
+
+            const formData = new FormData(this);
+
+            fetch('/api/upload-cv', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (response.redirected) {
+                    window.location.href = response.url;
+                } else {
+                    return response.json().then(data => {
+                        throw data;
+                    });
+                }
+            })
+            .catch(error => {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalContent;
+                submitBtn.classList.remove('progress-pulse');
+
+                Swal.fire({
+                    title: 'Gagal!',
+                    text: error.pesan || 'Terjadi kesalahan saat mengunggah file.',
+                    icon: 'error',
+                    confirmButtonColor: '#dc2626'
+                });
+            });
+        });
+
+        // Coming soon notification
+        function showComingSoon() {
+            Swal.fire({
+                title: 'Segera Hadir!',
+                text: 'Fitur ini sedang dalam pengembangan.',
+                icon: 'info',
+                confirmButtonColor: '#1e40af'
+            });
+        }
+    </script>
+
+</body>
+</html>
