@@ -1,7 +1,9 @@
 ﻿import os
 import csv
 import io
+import hmac
 from flask import Flask, request, jsonify, render_template, session, redirect, url_for, send_from_directory, Response
+from werkzeug.security import check_password_hash, generate_password_hash
 from database import get_db_connection
 
 # ==========================================
@@ -55,12 +57,37 @@ def login():
             pesan_error = "Database tidak dapat diakses. Periksa konfigurasi dan layanan database."
         else:
             cur = conn.cursor()
-            cur.execute("SELECT id_hrd, nama_lengkap FROM hrd_staff WHERE username = %s AND password_hash = %s", (username, password))
-            hrd = cur.fetchone()
-            cur.close()
-            conn.close()
+            try:
+                cur.execute(
+                    "SELECT id_hrd, nama_lengkap, password_hash FROM hrd_staff WHERE username = %s",
+                    (username,)
+                )
+                hrd = cur.fetchone()
 
-            if hrd:
+                password_hash = hrd[2] if hrd else None
+                password_valid = False
+                legacy_password = False
+                if password_hash:
+                    if password_hash.startswith(("scrypt:", "pbkdf2:")):
+                        try:
+                            password_valid = check_password_hash(password_hash, password)
+                        except (TypeError, ValueError):
+                            password_valid = False
+                    else:
+                        password_valid = hmac.compare_digest(password_hash, password)
+                        legacy_password = password_valid
+
+                if hrd and password_valid and legacy_password:
+                    cur.execute(
+                        "UPDATE hrd_staff SET password_hash = %s WHERE id_hrd = %s AND password_hash = %s",
+                        (generate_password_hash(password), hrd[0], password_hash)
+                    )
+                    conn.commit()
+            finally:
+                cur.close()
+                conn.close()
+
+            if hrd and password_valid:
                 session['id_hrd'] = hrd[0]
                 session['nama_hrd'] = hrd[1]
                 return redirect(url_for('dashboard_page'))
