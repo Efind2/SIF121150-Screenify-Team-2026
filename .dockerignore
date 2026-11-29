@@ -1,0 +1,12 @@
+.git
+.env
+.venv
+venv
+__pycache__
+*.py[cod]
+uploads/*
+!uploads/.gitkeep
+*.csv
+*.pdf
+.vscode
+.claude

@@ -2,8 +2,11 @@
 import csv
 import io
 import hmac
-from flask import Flask, request, jsonify, render_template, session, redirect, url_for, send_from_directory, Response
+import uuid
+from flask import Flask, request, jsonify, render_template, session, redirect, url_for, Response, send_file
+from google.cloud import storage
 from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.utils import secure_filename
 from database import get_db_connection
 
 # ==========================================
@@ -30,9 +33,55 @@ APP_DIR = os.path.dirname(os.path.abspath(__file__))
 app.config['UPLOAD_FOLDER'] = os.path.join(APP_DIR, 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+GCS_BUCKET_NAME = os.getenv('GCS_BUCKET')
 
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'development-secret-key')
 app.secret_key = app.config['SECRET_KEY']
+
+
+def _save_cv(file):
+    safe_filename = secure_filename(file.filename or '')
+    if not safe_filename:
+        raise ValueError("Nama file PDF tidak valid.")
+
+    stored_filename = f"{uuid.uuid4().hex}_{safe_filename}"
+    if GCS_BUCKET_NAME:
+        object_name = f"uploads/{stored_filename}"
+        blob = storage.Client().bucket(GCS_BUCKET_NAME).blob(object_name)
+        file.stream.seek(0)
+        blob.upload_from_file(file.stream, content_type='application/pdf')
+        return f"gs://{GCS_BUCKET_NAME}/{object_name}"
+
+    file_path = os.path.join(app.config['UPLOAD_FOLDER'], stored_filename)
+    file.stream.seek(0)
+    file.save(file_path)
+    return file_path
+
+
+def _read_cv_text(path_cv):
+    if path_cv and path_cv.startswith('gs://'):
+        bucket_and_object = path_cv[5:].split('/', 1)
+        if len(bucket_and_object) != 2:
+            raise ValueError("Path Cloud Storage CV tidak valid.")
+        bucket_name, object_name = bucket_and_object
+        data = storage.Client().bucket(bucket_name).blob(object_name).download_as_bytes()
+        return baca_pdf(io.BytesIO(data))
+
+    path_pdf = path_cv if os.path.isabs(path_cv) else os.path.join(APP_DIR, path_cv)
+    if not os.path.isfile(path_pdf):
+        path_pdf = os.path.join(app.config['UPLOAD_FOLDER'], os.path.basename(path_cv or ''))
+    if not os.path.isfile(path_pdf):
+        legacy_upload_folder = os.path.join(APP_DIR, os.pardir, 'uploads')
+        path_pdf = os.path.join(legacy_upload_folder, os.path.basename(path_cv or ''))
+    return baca_pdf(path_pdf) if os.path.isfile(path_pdf) else None
+
+
+def _delete_cv(path_cv):
+    if path_cv and path_cv.startswith('gs://'):
+        bucket_and_object = path_cv[5:].split('/', 1)
+        if len(bucket_and_object) == 2:
+            bucket_name, object_name = bucket_and_object
+            storage.Client().bucket(bucket_name).blob(object_name).delete()
 
 
 # ==========================================
@@ -143,16 +192,9 @@ def _perbarui_data_export_dari_cv(daftar_pelamar):
         path_cv = pelamar.get('cv_path')
 
         if path_cv:
-            path_pdf = path_cv if os.path.isabs(path_cv) else os.path.join(APP_DIR, path_cv)
-            if not os.path.isfile(path_pdf):
-                path_pdf = os.path.join(app.config['UPLOAD_FOLDER'], os.path.basename(path_cv))
-            if not os.path.isfile(path_pdf):
-                legacy_upload_folder = os.path.join(APP_DIR, os.pardir, 'uploads')
-                path_pdf = os.path.join(legacy_upload_folder, os.path.basename(path_cv))
-            if os.path.isfile(path_pdf):
-                teks_pdf = baca_pdf(path_pdf)
-                if teks_pdf and teks_pdf.strip():
-                    teks_cv = teks_pdf
+            teks_pdf = _read_cv_text(path_cv)
+            if teks_pdf and teks_pdf.strip():
+                teks_cv = teks_pdf
 
         if not teks_cv or not teks_cv.strip():
             continue
@@ -318,15 +360,12 @@ def proses_cv_batch():
     laporan_gagal = []
 
     for file in files:
-        if not file.filename.endswith('.pdf'):
+        if not file.filename.lower().endswith('.pdf'):
             laporan_gagal.append({"file": file.filename, "alasan": "Bukan file PDF"})
             continue
         
-        
-        file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
-        file.save(file_path)
-        
-        teks_cv = baca_pdf(file_path)
+        file.stream.seek(0)
+        teks_cv = baca_pdf(file.stream)
         if not teks_cv:
             laporan_gagal.append({"file": file.filename, "alasan": "Gagal membaca teks PDF"})
             continue
@@ -360,8 +399,18 @@ def proses_cv_batch():
                 })
                 continue
 
+        try:
+            path_file_cv = _save_cv(file)
+        except Exception as e:
+            print(f"Gagal menyimpan CV {file.filename}: {e}")
+            laporan_gagal.append({
+                "file": file.filename,
+                "alasan": "Gagal menyimpan file CV ke penyimpanan."
+            })
+            continue
+
         id_pelamar = simpan_hasil_screening(
-            id_lowongan_baru, nama_pelamar, email, telepon, file_path, teks_cv,
+            id_lowongan_baru, nama_pelamar, email, telepon, path_file_cv, teks_cv,
             skor, rincian, data_cv, status_awal=status_awal, skor_ai=skor_ai,
             prediksi_ai=prediksi_ai, basis_skor_ai=basis_skor_ai
         )
@@ -372,6 +421,10 @@ def proses_cv_batch():
                 "skor_persen": skor, "skor_ai": skor_ai
             })
         else:
+            try:
+                _delete_cv(path_file_cv)
+            except Exception as e:
+                print(f"Gagal membersihkan file CV yatim {path_file_cv}: {e}")
             laporan_gagal.append({"file": file.filename, "alasan": "Gagal simpan ke database"})
 
     if not laporan_sukses:
@@ -402,14 +455,60 @@ def cv_detail_page(id_pelamar):
 # ==========================================
 # ROUTE 7: PENYEDIA FILE PDF UNTUK DITAMPILKAN
 # ==========================================
-@app.route('/uploads/<filename>')
-def tampilkan_pdf(filename):
-    upload_folder = app.config['UPLOAD_FOLDER']
-    if not os.path.isfile(os.path.join(upload_folder, filename)):
+@app.route('/cv-file/<int:id_pelamar>')
+def tampilkan_pdf(id_pelamar):
+    if 'id_hrd' not in session:
+        return redirect(url_for('login'))
+
+    conn = get_db_connection()
+    if conn is None:
+        return "Database tidak dapat diakses.", 503
+
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT p.path_file_cv
+            FROM pelamar p
+            JOIN lowongan l ON l.id_lowongan = p.id_lowongan
+            WHERE p.id_pelamar = %s AND l.id_hrd = %s
+            """,
+            (id_pelamar, session['id_hrd'])
+        )
+        row = cur.fetchone()
+        cur.close()
+    finally:
+        conn.close()
+
+    if not row or not row[0]:
+        return "File CV tidak ditemukan.", 404
+
+    path_cv = row[0]
+    if path_cv.startswith('gs://'):
+        try:
+            bucket_and_object = path_cv[5:].split('/', 1)
+            if len(bucket_and_object) != 2:
+                return "Path file CV tidak valid.", 500
+            bucket_name, object_name = bucket_and_object
+            data = storage.Client().bucket(bucket_name).blob(object_name).download_as_bytes()
+            return send_file(
+                io.BytesIO(data),
+                mimetype='application/pdf',
+                download_name=os.path.basename(object_name)
+            )
+        except Exception as e:
+            print(f"Gagal mengambil CV dari Cloud Storage: {e}")
+            return "File CV tidak dapat diakses.", 503
+
+    path_pdf = path_cv if os.path.isabs(path_cv) else os.path.join(APP_DIR, path_cv)
+    if not os.path.isfile(path_pdf):
+        path_pdf = os.path.join(app.config['UPLOAD_FOLDER'], os.path.basename(path_cv))
+    if not os.path.isfile(path_pdf):
         legacy_upload_folder = os.path.join(APP_DIR, os.pardir, 'uploads')
-        if os.path.isfile(os.path.join(legacy_upload_folder, filename)):
-            upload_folder = legacy_upload_folder
-    return send_from_directory(upload_folder, filename)
+        path_pdf = os.path.join(legacy_upload_folder, os.path.basename(path_cv))
+    if not os.path.isfile(path_pdf):
+        return "File CV tidak ditemukan.", 404
+    return send_file(path_pdf, mimetype='application/pdf')
 
 # ==========================================
 # ROUTE 8: UPDATE STATUS KEPUTUSAN HRD
