@@ -1,8 +1,6 @@
 services:
   screenify:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: ghcr.io/efind2/sif121150-screenify-team-2026:latest
     restart: unless-stopped
     ports:
       - "${PORT_ALOKASI:-8080}:8080"

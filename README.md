@@ -314,12 +314,12 @@ Pastikan repository berisi:
 - GitHub Actions yang menghasilkan Docker package/image
 - Schema database yang diperlukan
 
-Repository dapat public atau private. Untuk private repository, siapkan Personal Access Token (PAT) yang dapat membaca repository dan package.
+Untuk package GHCR yang private, konfigurasi akses registry GHCR di Portainer menggunakan Personal Access Token (PAT) dengan izin membaca package. Jika package dibuat public, Portainer dapat menarik image tanpa autentikasi registry.
 
 ### Docker Compose
 
 Docker Compose tidak boleh berisi service database. Repository sudah menyediakan
-[`docker-compose.yml`](docker-compose.yml) yang membangun image aplikasi dan menyimpan
+[`docker-compose.yml`](docker-compose.yml) yang menggunakan image GHCR dari GitHub Actions dan menyimpan
 CV pada named volume `screenify_uploads`.
 
 Port diterima dari `PORT_ALOKASI`, sedangkan kredensial database dan `SECRET_KEY`
@@ -349,6 +349,7 @@ diisi sebagai environment variable Portainer. Jangan hard-code password atau cre
    - `DB_PASSWORD`
    - `SECRET_KEY`
    - `PORT_ALOKASI`
+   - `DB_SSLMODE` hanya jika administrator meminta nilai tertentu; jika tidak diisi, Compose memakai `require` untuk Shared Database kampus.
 8. Klik **Deploy the stack**.
 
 Jika deploy gagal maksimal lima kali, catat log container dan Compose error, lalu hubungi laboratorium/asisten.
