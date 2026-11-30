@@ -14,7 +14,8 @@ def get_db_connection():
         db_password = os.getenv('DB_PASSWORD', '')
         db_port = os.getenv('DB_PORT', '5432')
 
-        sslmode = 'require' if db_host not in ('localhost', '127.0.0.1', '::1') else 'disable'
+        default_sslmode = 'require' if db_host not in ('localhost', '127.0.0.1', '::1') else 'disable'
+        sslmode = os.getenv('DB_SSLMODE', default_sslmode)
         conn = psycopg2.connect(
             host=db_host,
             database=db_name,

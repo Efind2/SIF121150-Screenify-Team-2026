@@ -195,6 +195,7 @@ Salin `.env.example` menjadi `.env`, lalu isi nilai yang sesuai:
 | `DB_NAME` | Ya | Nama database atau schema alokasi project |
 | `DB_USER` | Ya | User database project |
 | `DB_PASSWORD` | Ya | Password database; jangan commit nilainya |
+| `DB_SSLMODE` | Tidak | SSL mode koneksi; default otomatis berdasarkan host, gunakan `disable` hanya untuk PostgreSQL lokal tanpa TLS |
 | `SECRET_KEY` | Ya | String acak untuk session Flask |
 | `PORT` | Ya | Port container aplikasi, default `8080` |
 
