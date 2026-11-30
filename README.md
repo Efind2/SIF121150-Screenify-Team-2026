@@ -7,7 +7,7 @@
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/License-To%20Be%20Determined-lightgrey)
 
-**Screenify** adalah aplikasi web screening Curriculum Vitae berbasis AI untuk mendukung proses rekrutmen HRD. Sistem membaca CV PDF, mengekstrak identitas dan data penting, mengecek kecocokan kata kunci, menghitung skor hybrid dari rule-based analysis dan model machine learning, serta menyediakan laporan kandidat dan keputusan HRD.
+**Screenify** adalah aplikasi web screening Curriculum Vitae berbasis AI untuk mendukung proses rekrutmen HRD. Sistem membaca CV PDF, mengekstrak identitas dan data penting, mengecek kecocokan kata kunci, menghitung skor hybrid dari aturan rule-based dan model machine learning, serta menyediakan laporan kandidat dan keputusan HRD.
 
 ---
 
@@ -22,9 +22,8 @@
 - [Instalasi Lokal](#instalasi-lokal)
 - [Konfigurasi Environment](#konfigurasi-environment)
 - [Inisialisasi Database](#inisialisasi-database)
-- [Menjalankan Aplikasi](#menjalankan-aplikasi)
 - [Akses Demo dan Pengujian](#akses-demo-dan-pengujian)
-- [Deployment](#deployment)
+- [Deployment di Server Kampus](#deployment-di-server-kampus)
 - [Dokumentasi API](#dokumentasi-api)
 - [Struktur Direktori](#struktur-direktori)
 - [Kontribusi](#kontribusi)
@@ -42,8 +41,20 @@
 | Database | PostgreSQL |
 | Pustaka AI/ML | scikit-learn, joblib |
 | Pemrosesan dokumen | pdfplumber |
-| Penyimpanan CV | Lokal atau Google Cloud Storage |
-| Deployment | Gunicorn, Docker, Render |
+| Penyimpanan CV | Sistem file lokal pada folder `uploads/` |
+| Environment deployment | Portainer, environment `[53] AST-RSC-ALL-DOCKER` |
+| Repository contoh | `<kode-mata-kuliah>-screenify-<tim-atau-individu>-2026` |
+| CI/CD | GitHub Actions → GitHub Container Registry |
+
+### Pengembang
+
+Tambahkan nama, NIM, dan tanggung jawab anggota tim sebelum submission:
+
+| Nama | NIM | Peran dan Tanggung Jawab |
+|---|---|---|
+| `<Nama mahasiswa 1>` | `<NIM>` | `<Backend / deployment / fitur>` |
+| `<Nama mahasiswa 2>` | `<NIM>` | `<Frontend / AI / database>` |
+| `<Nama mahasiswa 3>` | `<NIM>` | `<Testing / dokumentasi / UI>` |
 
 ## Latar Belakang dan Tujuan
 
@@ -61,17 +72,17 @@ Tujuan proyek:
 
 ## Fitur Utama
 
-- **Autentikasi HRD** dengan session Flask.
-- **Dashboard rekrutmen** untuk melihat sesi, kandidat, status screening, dan keputusan.
-- **Upload batch maksimal 50 CV PDF** dalam satu sesi.
-- **Ekstraksi teks PDF** menggunakan `pdfplumber`.
-- **Ekstraksi identitas** seperti nama, email, telepon, usia, pendidikan, jurusan, NIK, NPWP, dan data pendukung.
-- **Batas usia kandidat** pada proses screening.
-- **Hybrid scoring**: gabungan skor pencocokan kata kunci dan skor prediksi ML.
-- **Diskualifikasi umur** otomatis jika usia tidak berada dalam rentang.
-- **Review detail CV** dan keputusan: lolos, ditolak, atau status HRD lainnya.
-- **Ekspor CSV** untuk satu sesi atau seluruh kandidat yang lolos.
-- **Penyimpanan CV lokal** atau melalui Google Cloud Storage.
+- Autentikasi HRD dengan session Flask.
+- Dashboard rekrutmen untuk melihat sesi, kandidat, status screening, dan keputusan.
+- Upload batch maksimal 50 CV PDF dalam satu sesi.
+- Ekstraksi teks PDF menggunakan `pdfplumber`.
+- Ekstraksi identitas seperti nama, email, telepon, usia, pendidikan, jurusan, NIK, NPWP, dan data pendukung.
+- Batas usia kandidat pada proses screening.
+- Hybrid scoring dari pencocokan kata kunci dan skor prediksi ML.
+- Diskualifikasi umur otomatis jika usia tidak berada dalam rentang.
+- Review detail CV dan perubahan keputusan HRD.
+- Ekspor CSV untuk satu sesi atau seluruh kandidat yang lolos.
+- Penyimpanan CV lokal pada folder `uploads/`.
 
 ## Pratinjau Antarmuka
 
@@ -95,41 +106,52 @@ Dashboard menampilkan statistik sesi, pelamar, kandidat terscreening, kandidat y
 |---|---|
 | Bahasa | Python 3.11 |
 | Framework web | Flask 3.1.0 |
-| Database | PostgreSQL melalui psycopg2 |
+| Database | PostgreSQL melalui `psycopg2` |
 | ML inference | scikit-learn 1.6.1 dan joblib |
-| PDF processing | pdfplumber |
-| Penyimpanan objek | Google Cloud Storage |
+| Pemrosesan PDF | pdfplumber |
+| Penyimpanan file | Sistem file lokal |
 | Server produksi | Gunicorn |
 | Frontend | Jinja2, HTML, Tailwind CSS, CSS, Font Awesome |
-| Deployment | Docker dan Render |
+| Container | Docker |
+| Deployment | Portainer Repository Stack pada server kampus |
 
 ### Alur Arsitektur
 
 ```mermaid
 flowchart LR
-    A[Browser HRD] --> B[Flask App]
-    B --> C[Session & Route Auth]
-    C --> D{Upload CV PDF}
-    D --> E[pdfplumber]
-    E --> F[Ekstraksi Identitas]
-    F --> G[Rule-Based Keyword Matching]
-    F --> H[Model joblib/scikit-learn]
-    G --> I[Hybrid Match Score]
-    H --> I
-    I --> J[(PostgreSQL)]
-    D --> K[CV Storage]
-    K -->|Lokal| L[Folder uploads]
-    K -->|Cloud| M[Google Cloud Storage]
+    A[Browser HRD] --> B[Reverse Proxy / Port Assigned]
+    B --> C[Screenify Container]
+    C --> D[Flask & Session Auth]
+    D --> E{Upload CV PDF}
+    E --> F[pdfplumber]
+    F --> G[Ekstraksi Identitas]
+    G --> H[Rule-Based Matching]
+    G --> I[Model joblib/scikit-learn]
+    H --> J[Hybrid Match Score]
+    I --> J
+    J --> K[(Database PostgreSQL Terbagi)]
+    E --> L[Volume uploads]
 ```
+
+Database PostgreSQL berada sebagai layanan bersama kampus. Jangan menambahkan service `postgres`, `mysql`, atau `mariadb` ke Docker Compose project.
 
 ## Prasyarat
 
-- Python **3.11**
-- PostgreSQL **14+** direkomendasikan
-- `pip` dan `venv`
+Untuk menjalankan secara lokal:
+
+- Python 3.11
+- PostgreSQL 14 atau lebih baru
 - Git
-- Docker opsional untuk containerisasi
-- Akun Google Cloud dengan bucket dan service account hanya jika menggunakan penyimpanan GCS
+- `pip` dan virtual environment
+- Docker dan Docker Compose
+
+Untuk deployment kampus:
+
+- Akun SINF Gate aktif untuk mahasiswa (`NIM`) atau dosen (`NIP`)
+- Akses ke Portainer melalui `https://portainer.sinflab.my.id`
+- Repository GitHub dan GitHub Actions yang berhasil membuat package
+- Kredensial database bersama dari laboratorium melalui Passbolt
+- Port eksternal yang sudah dialokasikan
 
 ## Instalasi Lokal
 
@@ -137,16 +159,19 @@ flowchart LR
 
 ```bash
 git clone <URL_REPOSITORY_ANDA>
-cd SAD
+cd <NAMA_REPOSITORY>
 ```
 
-### 2. Buat dan aktifkan virtual environment
+### 2. Buat virtual environment
 
 **Windows PowerShell**
 
 ```powershell
 py -3.11 -m venv venv
 .\venv\Scripts\Activate.ps1
+pip install --upgrade pip
+pip install -r requirements.txt
+copy .env.example .env
 ```
 
 **Linux/macOS**
@@ -154,73 +179,56 @@ py -3.11 -m venv venv
 ```bash
 python3.11 -m venv venv
 source venv/bin/activate
-```
-
-### 3. Instal dependency
-
-```bash
 pip install --upgrade pip
 pip install -r requirements.txt
-```
-
-### 4. Siapkan environment dan database
-
-Salin template:
-
-```bash
 cp .env.example .env
-```
-
-Untuk Windows Command Prompt:
-
-```cmd
-copy .env.example .env
 ```
 
 ## Konfigurasi Environment
 
-Konfigurasi utama berada pada file `.env`:
+Salin `.env.example` menjadi `.env`, lalu isi nilai yang sesuai:
 
-| Variabel | Wajib | Contoh | Keterangan |
-|---|---:|---|---|
-| `DB_HOST` | Ya | `localhost` | Host PostgreSQL |
-| `DB_NAME` | Ya | `screenify` | Nama database |
-| `DB_USER` | Ya | `postgres` | User PostgreSQL |
-| `DB_PASSWORD` | Ya | `password` | Password database |
-| `DB_PORT` | Ya | `5432` | Port PostgreSQL |
-| `SECRET_KEY` | Ya | string acak | Secret untuk session Flask |
-| `GCS_BUCKET` | Tidak | `nama-bucket` | Nama bucket untuk penyimpanan CV cloud |
-| `GOOGLE_APPLICATION_CREDENTIALS` | Tidak | `/path/credentials.json` | Kredensial GCS pada lingkungan non-Cloud |
+| Variabel | Wajib | Keterangan |
+|---|---:|---|
+| `DB_HOST` | Ya | Host database bersama yang diberikan laboratorium |
+| `DB_PORT` | Ya | Port database |
+| `DB_NAME` | Ya | Nama database atau schema alokasi project |
+| `DB_USER` | Ya | User database project |
+| `DB_PASSWORD` | Ya | Password database; jangan commit nilainya |
+| `SECRET_KEY` | Ya | String acak untuk session Flask |
+| `PORT` | Ya | Port container aplikasi, default `8080` |
 
-Contoh `.env`:
+Contoh format lokal:
 
 ```dotenv
 DB_HOST=localhost
+DB_PORT=5432
 DB_NAME=screenify
 DB_USER=postgres
-DB_PASSWORD=your-db-password
-DB_PORT=5432
-SECRET_KEY=replace-with-a-random-secret-key
-GCS_BUCKET=
+DB_PASSWORD=replace-with-local-password
+SECRET_KEY=replace-with-random-secret-key
+PORT=8080
 ```
 
-Jika `GCS_BUCKET` dikosongkan atau tidak diatur, CV disimpan ke folder `uploads/`.
+Untuk deployment kampus, seluruh credential rahasia diisi pada **Environment variables Portainer**, bukan pada repository atau Docker Compose.
 
 ## Inisialisasi Database
 
-Buat database PostgreSQL bernama `screenify`, lalu jalankan schema awal:
+Untuk database lokal:
 
 ```bash
 psql -U postgres -d screenify -f schema.sql
-```
-
-Untuk database lama yang belum memiliki kolom identitas tambahan:
-
-```bash
 psql -U postgres -d screenify -f update_schema.sql
 ```
 
-Masukkan akun HRD awal pada tabel `hrd_staff`. Password dapat disimpan sebagai hash `scrypt:`/`pbkdf2:` melalui `werkzeug.security.generate_password_hash`, atau sebagai string legacy untuk migrasi otomatis saat login. Jangan gunakan password mentah pada environment produksi.
+Untuk server kampus:
+
+1. Minta database dan kredensial melalui administrator laboratorium atau Passbolt.
+2. Gunakan hanya database/schema yang dialokasikan untuk project.
+3. Jalankan schema yang diperlukan jika akses migrasi telah disetujui.
+4. Jangan mengakses database milik project lain.
+
+Masukkan akun HRD awal ke tabel `hrd_staff`. Password sebaiknya disimpan sebagai hash `scrypt:` atau `pbkdf2:` menggunakan `werkzeug.security.generate_password_hash`.
 
 ## Menjalankan Aplikasi
 
@@ -230,10 +238,7 @@ Masukkan akun HRD awal pada tabel `hrd_staff`. Password dapat disimpan sebagai h
 python app.py
 ```
 
-Aplikasi tersedia di:
-
-- <http://127.0.0.1:5000/>
-- <http://localhost:5000/login>
+Buka <http://127.0.0.1:5000/> atau <http://localhost:5000/login>.
 
 ### Mode Gunicorn
 
@@ -254,83 +259,142 @@ Buka <http://localhost:8080/>.
 
 ### Akses demo
 
-URL demo publik bergantung pada deployment dan belum disematkan dalam source code. Gunakan endpoint `/login` pada host yang telah dideploy.
+Isi URL yang diperoleh setelah deployment kampus pada kolom berikut:
 
-Akun demo tidak tersedia secara otomatis. Buat akun HRD melalui database PostgreSQL atau alur administrasi yang disiapkan untuk deployment.
+- URL aplikasi: `<https://host-atau-ip:port/>`
+- Endpoint login: `<https://host-atau-ip:port/login>`
+
+Kredensial demo hanya diberikan oleh tim pengembang atau disimpan di database. Jangan menulis password atau data rahasia pada README.
 
 ### Skenario pengujian manual
 
 1. Buka `/login` dan masuk menggunakan akun HRD.
 2. Verifikasi dashboard menampilkan sesi dan statistik kandidat.
-3. Buat sesi baru dengan nama posisi, kata kunci dipisahkan koma, serta batas usia.
-4. Unggah satu atau beberapa file PDF maksimal 50 file.
+3. Buat sesi dengan nama posisi, kata kunci, dan batas usia.
+4. Unggah satu atau beberapa file PDF dengan total maksimum 50 file.
 5. Pastikan PDF yang gagal dibaca dilaporkan sebagai kegagalan.
-6. Buka detail sesi dan periksa match score, prediksi AI, serta rincian kandidat.
-7. Buka detail satu CV dan ubah keputusan HRD.
+6. Buka detail sesi dan periksa match score serta prediksi AI.
+7. Buka detail CV dan ubah keputusan HRD.
 8. Verifikasi kandidat di luar batas umur berstatus **Diskualifikasi Umur**.
-9. Ekspor laporan sesi dan laporan kandidat lolos ke CSV.
+9. Ekspor laporan sesi dan kandidat lolos ke CSV.
 10. Logout dan pastikan halaman terlindungi tidak dapat diakses tanpa session.
 
-### Checklist pengujian API
+### Checklist pengujian
 
 - Login berhasil dan session terbentuk.
-- Login gagal mengembalikan pesan kesalahan.
+- Login gagal menampilkan pesan kesalahan.
 - Upload tanpa PDF menghasilkan HTTP `400`.
 - Lebih dari 50 PDF menghasilkan HTTP `400`.
-- Rentang umur tidak lengkap atau invalid menghasilkan HTTP `400`.
+- Rentang umur invalid menghasilkan HTTP `400`.
 - Tanpa kata kunci menghasilkan HTTP `400`.
-- Penyimpanan database gagal menghasilkan HTTP `503` atau `500`.
+- Database tidak dapat diakses tidak menyebabkan kegagalan yang diam-diam.
 - Semua CV gagal diproses menghasilkan HTTP `422`.
+- Container dapat restart tanpa kehilangan environment database.
 
-## Deployment
+## Deployment di Server Kampus
 
-### Render
+### Persiapan repository
 
-Konfigurasi [render.yaml](render.yaml) mendefinisikan service web Python:
+Gunakan format nama repository:
 
-- Build: `pip install -r requirements.txt`
-- Start: `gunicorn app:app --bind 0.0.0.0:$PORT`
-- Region: Oregon
-- Python: 3.11.9
+```text
+<kode-mata-kuliah>-<nama-aplikasi>-<team/individual>-2026
+```
 
-Langkah umum:
+Contoh: `SIF121150-screenify-team-2026`. Nama stack Portainer harus sesuai nama repository GitHub.
 
-1. Buat PostgreSQL database dan catat informasi koneksi.
-2. Buat Web Service dari repository.
-3. Pastikan Render membaca `render.yaml`.
-4. Isi `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, dan `DB_PORT`.
-5. Biarkan `SECRET_KEY` dibuat otomatis.
-6. Tambahkan `GCS_BUCKET` jika menggunakan Cloud Storage.
-7. Jalankan `schema.sql` terhadap database PostgreSQL.
-8. Deploy dan akses `/login`.
+Pastikan repository berisi:
 
-### Docker
+- `README.md`
+- `Dockerfile`
+- `docker-compose.yml`
+- `.env.example`
+- `.github/workflows/docker-package.yml`
+- GitHub Actions yang menghasilkan Docker package/image
+- Schema database yang diperlukan
 
-[Dockerfile](Dockerfile) menggunakan image `python:3.11-slim`, user non-root, satu worker Gunicorn, dan port default `8080`.
+Repository dapat public atau private. Untuk private repository, siapkan Personal Access Token (PAT) yang dapat membaca repository dan package.
 
-Saat deployment container, proses aplikasi perlu akses ke PostgreSQL dan, jika digunakan, kredensial Google Cloud Storage.
+### Docker Compose
+
+Docker Compose tidak boleh berisi service database. Repository sudah menyediakan
+[`docker-compose.yml`](docker-compose.yml) yang membangun image aplikasi dan menyimpan
+CV pada named volume `screenify_uploads`.
+
+Port diterima dari `PORT_ALOKASI`, sedangkan kredensial database dan `SECRET_KEY`
+diisi sebagai environment variable Portainer. Jangan hard-code password atau credential.
+
+### Aktivasi dan login Portainer
+
+1. Aktifkan akun SINF Gate menggunakan NIM mahasiswa atau NIP dosen melalui OTP email.
+2. Buka `https://portainer.sinflab.my.id`.
+3. Masuk dengan akun SINF Gate.
+4. Pilih environment `[53] AST-RSC-ALL-Docker` atau nilai environment yang persis ditetapkan guide kampus.
+5. Pastikan akses Docker Engine tersedia.
+
+### Deploy melalui Portainer
+
+1. Buka **Stacks** → **Add stack**.
+2. Pilih metode **Repository**.
+3. Isi nama stack sesuai nama repository GitHub.
+4. Masukkan URL repository dan branch, misalnya `main`.
+5. Isi Compose path yang benar, misalnya `docker-compose.yml`.
+6. Untuk repository private, isi credential repository/PAT sesuai prosedur laboratorium.
+7. Isi environment variables:
+   - `DB_HOST`
+   - `DB_PORT`
+   - `DB_NAME`
+   - `DB_USER`
+   - `DB_PASSWORD`
+   - `SECRET_KEY`
+   - `PORT_ALOKASI`
+8. Klik **Deploy the stack**.
+
+Jika deploy gagal maksimal lima kali, catat log container dan Compose error, lalu hubungi laboratorium/asisten.
+
+### Pengiriman environment
+
+Kirim file `.env` berisi credential kepada `labsifst@gmail.com` sesuai format guide kampus:
+
+```text
+Subject: [NAMA-REPOSITORY] - Env File - Project
+```
+
+Contoh: `[SIF121150-screenify-team-2026] - Env File - Project`.
+
+Jangan lampirkan credential melalui issue, pull request, atau README publik.
+
+### Verifikasi deployment
+
+Periksa hal berikut setelah stack berjalan:
+
+- Container memiliki status `running`.
+- Tidak ada error koneksi database pada log.
+- Aplikasi dapat dibuka melalui port yang dialokasikan.
+- Login dan screening dasar dapat dijalankan.
+- Host database adalah database bersama eksternal, bukan container lokal.
+- Tidak ada database milik project lain yang diakses.
+- Stack tidak menggunakan port yang konflik.
 
 ## Dokumentasi API
 
-Aplikasi menggunakan route berbasis HTML dan API JSON/redirect. Seluruh route yang mengelola data kandidat memerlukan session HRD.
+Seluruh route pengelolaan data kandidat memerlukan session HRD.
 
 | Method | Route | Fungsi |
 |---|---|---|
 | `GET` | `/` | Redirect ke halaman login |
 | `GET`, `POST` | `/login` | Login HRD |
-| `GET` | `/logout` | Menghapus session dan logout |
+| `GET` | `/logout` | Menghapus session |
 | `GET` | `/dashboard` | Dashboard sesi rekrutmen |
 | `GET` | `/laporan` | Laporan kandidat lolos |
 | `GET` | `/export-lolos` | Unduh kandidat lolos dalam CSV |
 | `GET` | `/detail/<id_lowongan>` | Detail kandidat dalam satu sesi |
 | `POST` | `/api/upload-cv` | Upload batch CV dan jalankan screening |
 | `GET` | `/cv/<id_pelamar>` | Detail satu kandidat |
-| `GET` | `/cv-file/<id_pelamar>` | Lihat atau unduh file PDF kandidat |
+| `GET` | `/cv-file/<id_pelamar>` | Lihat atau unduh file PDF |
 | `POST` | `/update_status/<id_pelamar>` | Perbarui keputusan HRD |
 | `GET` | `/hapus_sesi/<id_lowongan>` | Menghapus sesi rekrutmen |
 | `GET` | `/export/<id_lowongan>` | Unduh laporan satu sesi dalam CSV |
-
-### Contoh payload upload
 
 Endpoint `/api/upload-cv` menerima `multipart/form-data`:
 
@@ -345,33 +409,37 @@ Endpoint `/api/upload-cv` menerima `multipart/form-data`:
 Contoh menggunakan `curl`:
 
 ```bash
-curl -X POST http://localhost:5000/api/upload-cv \
+curl -X POST http://localhost:8080/api/upload-cv \
   -H "Cookie: session=<SESSION_COOKIE>" \
   -F "nama_sesi=Staff IT Batch 1" \
   -F "keywords_hrd=Python,SQL,Java,Leadership" \
   -F "usia_min=21" \
   -F "usia_max=35" \
-  -F "file_cv=@cv_tes1.pdf"
+  -F "file_cv=@contoh-cv.pdf"
 ```
 
-Catatan: status autentikasi menggunakan cookie session Flask, bukan token API.
+Autentikasi menggunakan cookie session Flask, bukan token API.
 
 ## Struktur Direktori
 
 ```text
 SAD/
-├── app.py                  # Aplikasi Flask, route, dan alur upload
+├── app.py                  # Route dan alur aplikasi Flask
 ├── ai_engine.py            # Ekstraksi CV, rule-based score, dan prediksi ML
 ├── database.py             # Koneksi PostgreSQL
+├── buat_akun_hrd.py        # Membuat akun HRD awal
 ├── model_cv_indonesia_cms.joblib
 ├── schema.sql              # Schema PostgreSQL awal
-├── update_schema.sql       # Migrasi kolom identitas tambahan
+├── update_schema.sql       # Migrasi schema
 ├── requirements.txt        # Dependency Python
-├── Dockerfile
-├── render.yaml             # Konfigurasi deployment Render
-├── .env.example
+├── Dockerfile              # Image aplikasi produksi
+├── docker-compose.yml      # Stack Portainer
+├── .env.example            # Template environment tanpa credential
+├── .github/
+│   └── workflows/
+│       └── docker-package.yml
 ├── docs/
-│   └── screenshots/        # Pratinjau antarmuka README
+│   └── screenshots/        # Screenshot antarmuka README
 ├── static/
 │   ├── css/
 │   └── screenifyHrd.avif
@@ -381,21 +449,19 @@ SAD/
 │   ├── detail.html
 │   ├── cv_detail.html
 │   └── laporan.html
-├── uploads/                # Penyimpanan lokal CV
-└── dummy_cv_pdfs/          # Contoh data CV untuk pengujian
+└── uploads/                # Named volume menyimpan CV saat runtime
 ```
 
 ## Kontribusi
 
-Kontribusi dipersilakan untuk perbaikan, pengujian, dan dokumentasi.
-
 1. Fork atau buat branch dari repository.
 2. Buat branch fitur: `git checkout -b fitur/nama-fitur`.
-3. Lakukan perubahan yang terukur dan hindari menambahkan data rahasia.
-4. Jalankan aplikasi dan lakukan pengujian minimal pada alur login dan screening.
-5. Jangan memasukkan `.env`, kredensial GCS, password, atau data CV pribadi.
-6. Buat commit yang jelas dan ajukan pull request.
+3. Lakukan perubahan yang terukur.
+4. Jalankan pengujian login, upload PDF, screening, dan ekspor laporan.
+5. Pastikan tidak ada `.env`, password, PAT, data CV pribadi, atau credential database dalam commit.
+6. Periksa Docker build dan Compose sebelum membuka pull request.
+7. Buat commit yang jelas dan ajukan pull request.
 
 ## Lisensi
 
-Lisensi proyek belum ditentukan dalam repository ini. Gunakan, distribusikan, atau ubah proyek setelah mendapatkan izin dari pemilik proyek atau penulis. Jika proyek ini merupakan tugas akademik, bagian lisensi dapat diperbarui sesuai ketentuan kampus atau tim pengembang.
+Lisensi proyek belum ditentukan dalam repository ini. Gunakan, distribusikan, atau ubah proyek setelah memperoleh izin dari pemilik atau penulis proyek sesuai ketentuan kampus dan tim pengembang.

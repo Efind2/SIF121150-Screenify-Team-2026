@@ -10,3 +10,6 @@ uploads/*
 *.pdf
 .vscode
 .claude
+.coverage
+.github
+*.code-workspace

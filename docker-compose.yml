@@ -1,0 +1,21 @@
+services:
+  screenify:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${PORT_ALOKASI:-8080}:8080"
+    environment:
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY}
+      PORT: 8080
+    volumes:
+      - screenify_uploads:/app/uploads
+
+volumes:
+  screenify_uploads:

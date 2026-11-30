@@ -1,10 +1,8 @@
 ﻿import os
 import csv
-import io
 import hmac
 import uuid
 from flask import Flask, request, jsonify, render_template, session, redirect, url_for, Response, send_file
-from google.cloud import storage
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 from database import get_db_connection
@@ -33,7 +31,6 @@ APP_DIR = os.path.dirname(os.path.abspath(__file__))
 app.config['UPLOAD_FOLDER'] = os.path.join(APP_DIR, 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-GCS_BUCKET_NAME = os.getenv('GCS_BUCKET')
 
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'development-secret-key')
 app.secret_key = app.config['SECRET_KEY']
@@ -45,13 +42,6 @@ def _save_cv(file):
         raise ValueError("Nama file PDF tidak valid.")
 
     stored_filename = f"{uuid.uuid4().hex}_{safe_filename}"
-    if GCS_BUCKET_NAME:
-        object_name = f"uploads/{stored_filename}"
-        blob = storage.Client().bucket(GCS_BUCKET_NAME).blob(object_name)
-        file.stream.seek(0)
-        blob.upload_from_file(file.stream, content_type='application/pdf')
-        return f"gs://{GCS_BUCKET_NAME}/{object_name}"
-
     file_path = os.path.join(app.config['UPLOAD_FOLDER'], stored_filename)
     file.stream.seek(0)
     file.save(file_path)
@@ -59,14 +49,6 @@ def _save_cv(file):
 
 
 def _read_cv_text(path_cv):
-    if path_cv and path_cv.startswith('gs://'):
-        bucket_and_object = path_cv[5:].split('/', 1)
-        if len(bucket_and_object) != 2:
-            raise ValueError("Path Cloud Storage CV tidak valid.")
-        bucket_name, object_name = bucket_and_object
-        data = storage.Client().bucket(bucket_name).blob(object_name).download_as_bytes()
-        return baca_pdf(io.BytesIO(data))
-
     path_pdf = path_cv if os.path.isabs(path_cv) else os.path.join(APP_DIR, path_cv)
     if not os.path.isfile(path_pdf):
         path_pdf = os.path.join(app.config['UPLOAD_FOLDER'], os.path.basename(path_cv or ''))
@@ -77,11 +59,11 @@ def _read_cv_text(path_cv):
 
 
 def _delete_cv(path_cv):
-    if path_cv and path_cv.startswith('gs://'):
-        bucket_and_object = path_cv[5:].split('/', 1)
-        if len(bucket_and_object) == 2:
-            bucket_name, object_name = bucket_and_object
-            storage.Client().bucket(bucket_name).blob(object_name).delete()
+    if not path_cv:
+        return
+    path_pdf = path_cv if os.path.isabs(path_cv) else os.path.join(APP_DIR, path_cv)
+    if os.path.isfile(path_pdf):
+        os.remove(path_pdf)
 
 
 # ==========================================

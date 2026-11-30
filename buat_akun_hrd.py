@@ -15,7 +15,7 @@ def main():
     if not username or not nama_lengkap:
         raise SystemExit("Username dan nama lengkap wajib diisi.")
     if len(password) < 12:
-        raise SystemExit("Password harus memiliki minimal 12 karakter.")
+        raise SystemExit("Password harus minimal 12 karakter.")
     if password != konfirmasi:
         raise SystemExit("Konfirmasi password tidak cocok.")
 
